@@ -1,0 +1,15 @@
+# Portable agent spec for new Foundry (Agents v1 API, versioned schema).
+# This is what goes in Git. Runtime fields (id, version, created_at, status,
+# metadata.modified_at) are stripped — they live in Foundry, not in code.
+
+name: pizzaorder
+description: ""
+definition:
+  kind: prompt
+  model: gpt-4.1
+  instructions_file: instructions.md    # inlined at deploy time
+  tools:
+    - type: web_search_preview
+    - type: code_interpreter
+      container:
+        type: auto
