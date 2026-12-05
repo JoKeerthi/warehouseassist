@@ -24,7 +24,7 @@ One-line definitions in the exact wording used across all topics. Column **Topic
 | `b` (BM25) | Document-length normalisation strength, 0 = none, 1 = full; default 0.75 | 07 |
 | BGE-M3 | BAAI open model (MIT) producing dense, sparse and multi-vector outputs; 100+ languages, 8,192 tokens | 03 |
 | Bi-encoder | Encodes query and document independently so document vectors can be precomputed for ANN search | 03, 07 |
-| Binary quantization | Storing one bit per dimension (32× smaller than float32), usually with rescoring | 03 |
+| Binary quantization | Storing one bit per dimension (32× smaller than float32), usually with rescoring | 03, 05 |
 | BM25 | Probabilistic lexical ranking function: IDF × saturating term frequency with length normalisation | 07 |
 | Chunk overlap | Tokens repeated between consecutive chunks to protect facts at boundaries; typically 10–25% | 02 |
 | Chunk size | Maximum length of a chunk, measured in tokens of the embedding model | 02 |
@@ -40,7 +40,10 @@ One-line definitions in the exact wording used across all topics. Column **Topic
 | Corrective RAG (CRAG) | Retrieval evaluator grades docs → Correct / Ambiguous / Incorrect → refine or web search (Yan et al., 2024) | 01 |
 | Cosine similarity | a·b / (‖a‖‖b‖); angle-based similarity in [−1, 1] | 03 |
 | Cross-encoder | Model that reads query and document together and outputs a relevance score; accurate but not indexable | 07 |
+| Custom Web API skill | Skill that calls your HTTPS endpoint with batched records for custom enrichment | 05 |
+| Data source (Azure AI Search) | Connection definition (Blob, ADLS Gen2, SQL, Cosmos DB, Table, MySQL, OneLake, SharePoint) used by an indexer | 05 |
 | DBSF | Distribution-Based Score Fusion (Qdrant): normalises each result list by mean ± 3σ before summing | 07 |
+| Debug session | Azure portal tool to replay a skillset on one document and edit skills interactively | 05 |
 | Dense embedding | One low-dimensional, mostly non-zero vector per text capturing semantics | 03 |
 | `dimensions` parameter | OpenAI text-embedding-3 option returning a shorter, re-normalised MRL embedding | 03 |
 | Document Layout skill | Azure AI Search built-in skill using the Document Intelligence layout model to output Markdown/text with structure-aware chunking | 02, 05 |
@@ -48,26 +51,36 @@ One-line definitions in the exact wording used across all topics. Column **Topic
 | DRIFT search | GraphRAG hybrid: community-report primer + follow-up questions answered by local search | 01 |
 | Embedding | Fixed-length vector from a trained encoder; semantically similar inputs lie close together | 03 |
 | Embedding drift | Change in query or content distribution (or model) that degrades retrieval over time | 03 |
+| Enrichment tree | In-memory document structure (`/document/...`) that skills read from and write to | 05 |
 | Euclidean (L2) distance | √Σ(aᵢ−bᵢ)²; for unit vectors ‖a−b‖² = 2 − 2·cos | 03 |
-| Foundry IQ | Microsoft Foundry's managed knowledge layer for agents, built on Azure AI Search agentic retrieval | 01 |
+| Exhaustive KNN | Brute-force vector search over all vectors; 100% recall, linear cost | 05 |
+| Field mappings | Indexer mapping from source fields to index fields before enrichment | 05 |
+| Foundry IQ | Microsoft Foundry's managed knowledge layer for agents, built on Azure AI Search agentic retrieval | 01, 05 |
 | Global search (GraphRAG) | Map-reduce over community reports for corpus-wide questions | 01 |
 | GraphRAG | Microsoft method: LLM-built knowledge graph + Leiden communities + community reports | 01 |
 | Groundedness | Degree to which answer claims are supported by the provided context | 01 |
 | Hard negatives | Topically similar but non-relevant passages mined to teach fine distinctions | 03 |
+| High-water mark policy | Indexer change detection using a monotonically increasing column or timestamp | 05 |
 | History condensation | Rewrite a follow-up plus chat history into a standalone search query | 01 |
 | Hybrid RAG (structured + unstructured) | Combines text-to-SQL / API results with document retrieval in one answer | 01 |
 | Hybrid search | Running lexical (BM25/sparse) and dense vector retrieval in parallel and fusing their results | 05, 07 |
 | HyDE | Embed an LLM-generated hypothetical answer instead of the question (Gao et al., 2022) | 01 |
 | IDF | Inverse document frequency; weights rare terms higher | 07 |
 | In-batch negatives | Other examples in the same training batch used as free negatives | 03 |
+| Incremental enrichment | Preview indexer cache that stores skill outputs so only affected skills re-run | 05 |
+| Index alias | Stable name pointing to a versioned index, enabling zero-downtime index swaps | 05 |
 | Index projection | Azure AI Search mapping of one source document to many chunk documents in a target index, linked by a parent key | 02, 05 |
+| Index projections | Skillset mapping of one source document to many chunk documents with a parent key | 05 |
+| Indexer | Azure AI Search crawler that reads a data source, cracks documents, runs a skillset and writes to an index | 05 |
 | InfoNCE | Softmax cross-entropy loss over one positive and many negatives with temperature τ | 03 |
 | input_type | Cohere / Voyage API parameter marking text as query or document | 03 |
 | Instruction prefix | Role marker such as `query:` / `passage:` (E5) telling the model what it embeds | 03 |
+| Integrated vectorization | Built-in chunking + embedding at indexing time plus query-time embedding via a vectorizer | 05 |
 | Inverted index | Map from each term to a postings list of documents (and frequencies, positions) containing it | 07 |
 | `k1` (BM25) | Term-frequency saturation parameter; default about 1.2 | 07 |
+| Knowledge base | Azure AI Search agentic-retrieval object combining knowledge sources, an LLM, reasoning effort and output mode | 05 |
 | Knowledge base (Azure AI Search) | Foundry IQ object linking knowledge sources to an LLM for agentic retrieval; formerly "knowledge agent" | 01 |
-| Knowledge source | Indexed or remote content (index, Blob, OneLake, SharePoint, web) attached to a knowledge base | 01 |
+| Knowledge source | Indexed or remote content (index, Blob, OneLake, SharePoint, web) attached to a knowledge base | 01, 05 |
 | L2 normalisation | Scaling a vector to unit length so dot product equals cosine | 03 |
 | Last-token pooling | Uses the final token's hidden state; standard for decoder-LLM embedders (e.g. Qwen3-Embedding) | 03 |
 | Late chunking | Embed the full document at token level with a long-context model, then pool token embeddings per chunk | 02, 03 |
@@ -81,6 +94,7 @@ One-line definitions in the exact wording used across all topics. Column **Topic
 | Matryoshka Representation Learning (MRL) | Training so leading dimensions form usable smaller embeddings; enables truncation | 03 |
 | MaxSim | ColBERT score: sum over query tokens of the maximum similarity to any document token | 03, 07 |
 | `maxTextRecallSize` | Azure AI Search hybrid setting for how many BM25 results enter RRF (default 1,000) | 05, 07 |
+| maxTextRecallSize | Preview hybrid-query setting capping BM25 candidates fed into RRF (default 1,000) | 05 |
 | Min-max normalisation | Rescale a result list's scores to [0,1] using its min and max | 07 |
 | MMR | Maximal Marginal Relevance: greedy selection trading relevance (λ) against redundancy (1−λ) | 07 |
 | MMTEB | Massively multilingual extension of MTEB with 500+ tasks | 03 |
@@ -90,7 +104,10 @@ One-line definitions in the exact wording used across all topics. Column **Topic
 | Multimodal embedding | Model placing text, images (and more) in one shared vector space, e.g. CLIP, Cohere v4 | 03 |
 | Multimodal RAG | Retrieval over images, tables and page images via captions, multimodal embeddings or ColPali | 01 |
 | Naive RAG | Index → embed query → top-k → stuff prompt → generate; no optimisation | 01 |
+| Output field mappings | Indexer mapping from enrichment-tree nodes to index fields after skills run | 05 |
 | Parent-child retrieval | Search small child chunks, return their larger parent chunk to the LLM ("small-to-big") | 02 |
+| Partition | Storage shard of a search service; adds storage, vector quota and indexing throughput | 05 |
+| Permission filter | Native Azure AI Search document-level access control field (userIds, groupIds, rbacScope) | 05 |
 | Pointwise reranking | Scoring each query-document pair independently (cross-encoder or LLM rating) | 07 |
 | Pooling | Collapsing per-token vectors into one vector: CLS, mean or last-token (EOS) | 03 |
 | Proposition | Atomic, self-contained factual statement used as a retrieval unit (Dense X Retrieval) | 02 |
@@ -108,15 +125,26 @@ One-line definitions in the exact wording used across all topics. Column **Topic
 | Recursive character splitting | Split on an ordered separator hierarchy (`\n\n`, `\n`, space, char) until pieces fit the size limit | 02 |
 | Reflection tokens | Self-RAG control tokens: Retrieve, IsRel, IsSup, IsUse | 01 |
 | Relative score fusion | Weaviate fusion: min-max normalise each list then weighted sum by `alpha`; default from v1.24 | 07 |
+| Replica | Copy of the index that serves queries; adds QPS and availability (2 for read SLA, 3 for read-write) | 05 |
 | Rerank depth (N) | Number of fused candidates passed to the reranker, typically 20–100 | 07 |
 | Reranker | Second-stage model that rescores retrieved candidates for precision | 07 |
 | Rescoring | Re-ranking ANN candidates from compressed vectors with full-precision vectors | 03 |
+| Rescoring / oversampling | Retrieve k × oversampling candidates on compressed vectors, then rerank with full-precision vectors | 05 |
+| Retrieval reasoning effort | Knowledge base setting: minimal (no LLM planning), low (one pass), medium (iterative) | 05 |
 | Scalar (int8) quantization | Mapping float32 values to 8-bit integers (4× smaller) | 03 |
+| Scalar quantization | Compression of float32 vector components to int8 (~4× smaller) | 05 |
+| Scoring profile | Index-level boosting of BM25 scores by field weights and freshness/magnitude/distance/tag functions | 05 |
+| Search unit (SU) | Billing unit of an Azure AI Search service = replicas × partitions (max 36) | 05 |
+| Security trimming | Restricting search results to documents the user may see, usually via a group-ID filter | 05 |
 | Self-RAG | LM trained to emit reflection tokens to retrieve on demand and critique its output (Asai et al., 2023) | 01 |
 | Self-Route | Answer with RAG first; fall back to full long context if judged unanswerable (Li et al., 2024) | 01 |
 | Semantic chunking | Split where embedding similarity between adjacent sentences drops below a threshold | 02 |
+| Semantic configuration | Index setting naming title, content and keyword fields used by the semantic ranker | 05 |
 | Semantic ranker | Azure AI Search built-in cross-encoder reranker over the top 50 results; `@search.rerankerScore` 0–4 | 05, 07 |
 | Sentence-window retrieval | Embed single sentences; at query time return the sentence plus N surrounding sentences | 02 |
+| Shared private link | Outbound private connection from a search service (indexers, skills) to a private Azure resource | 05 |
+| Skillset | Ordered set of AI enrichment skills that write to the enrichment tree during indexing | 05 |
+| Soft-delete detection | Indexer deletion detection via a marker column or native blob soft delete | 05 |
 | Sparse vector | Vocabulary-sized vector of term weights, mostly zeros (BM25, TF-IDF, SPLADE) | 03 |
 | SPLADE | Learned sparse model using an MLM head with log(1+ReLU) and max pooling over tokens | 03, 07 |
 | Step-back prompting | Retrieve for a more abstract version of the question as well as the original (Zheng et al., 2023) | 01 |
@@ -128,5 +156,10 @@ One-line definitions in the exact wording used across all topics. Column **Topic
 | Text Split skill | Azure AI Search built-in skill splitting text into pages or sentences by characters or Azure OpenAI tokens | 02, 05 |
 | Text-to-SQL | LLM generates SQL from natural language over a described schema | 01 |
 | TF-IDF | Term frequency × inverse document frequency weighting; BM25's predecessor | 07 |
+| truncationDimension | Azure AI Search compression setting that keeps the first N dimensions of an MRL embedding | 05 |
+| Vector profile | Named binding of a vector field to an algorithm, vectorizer and compression | 05 |
 | Vector weight | Azure AI Search per-vector-query multiplier applied before RRF to raise or lower its influence | 05, 07 |
+| vectorFilterMode | Whether `$filter` applies before (`preFilter`, default) or after (`postFilter`) the vector search | 05 |
+| Vectorizer | Query-time embedding configuration (Azure OpenAI, Custom Web API, AML, AI Vision) on a vector profile | 05 |
+| x-ms-query-source-authorization | Request header carrying the end user's token so the service enforces native permission filters | 05 |
 | Z-score normalisation | Standardise scores as (s − μ)/σ before fusion; less outlier-sensitive than min-max | 07 |

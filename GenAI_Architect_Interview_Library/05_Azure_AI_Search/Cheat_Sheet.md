@@ -1,7 +1,7 @@
 ---
 topic: 05 · Azure AI Search
 revision: 2026-12-05
-status: COMPLETE – QA pending
+status: COMPLETE
 ---
 
 # Azure AI Search (Foundry IQ retrieval engine)
@@ -97,7 +97,7 @@ Query style?
 ├─ Keyword / IDs only        → BM25 (+ scoring profile)
 ├─ Natural language          → Hybrid (BM25 + vector, RRF) → + semantic ranker for LLM top-k
 └─ Multi-part, conversational, many sources → Knowledge base (agentic retrieval)
-Per-user permissions? → Native permission filter (supported sources) else security filter on group ids
+Per-user permissions? → Native permission filter (supported sources) else group-id filter
 Index > memory quota?  → Scalar/binary quantization + rescoring, narrow types, stored:false, MRL
 ```
 
@@ -292,7 +292,8 @@ PUT /indexes/kb-chunks-v3?api-version=2026-10-01
 { "name": "kb-indexer", "dataSourceName": "kb-blob", "targetIndexName": "kb-chunks-v3",
   "skillsetName": "kb-skillset", "schedule": { "interval": "PT2H" },
   "parameters": { "batchSize": 10, "maxFailedItems": 10,
-    "configuration": { "dataToExtract": "contentAndMetadata", "allowSkillsetToReadFileData": true } },
+    "configuration": { "dataToExtract": "contentAndMetadata",
+                       "allowSkillsetToReadFileData": true } },
   "fieldMappings": [{ "sourceFieldName": "acl_groups", "targetFieldName": "group_ids" }] }
 ```
 

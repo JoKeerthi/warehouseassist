@@ -103,7 +103,7 @@ Chunk ambiguous out of context?  → Contextual chunk header / contextual retrie
 | Semantic threshold | percentile 90–95 | Lower → more, smaller chunks |
 | Hierarchy levels | 2048 / 512 / 128 tokens (LlamaIndex default) | Auto-merge when enough children of a parent are retrieved |
 | Top-k × chunk size | Fit context budget with headroom | k=5 × 512 = ~2.5k tokens of context |
-| Azure Text Split | `maximumPageLength` default 5,000 chars (300–50,000) | Use `azureOpenAITokens` unit to align with embedding model |
+| Azure Text Split | `maximumPageLength` default 5,000 chars (300–50,000) | `azureOpenAITokens` unit aligns with the embedding model <span class="tag preview">PREVIEW</span> |
 
 **Sizing rule of thumb:** factoid Q&A → smaller (128–256); explanatory / procedural → larger (512–1024) or parent-child; summarisation → section or document level.
 
@@ -177,7 +177,7 @@ Chunk ambiguous out of context?  → Contextual chunk header / contextual retrie
 | Capability | LangChain (`langchain-text-splitters`) | LlamaIndex (node parsers) | Azure AI Search (built-in skills) |
 |---|---|---|---|
 | Fixed / char | `CharacterTextSplitter` | `TokenTextSplitter` | Text Split skill, `unit: characters` |
-| Token | `TokenTextSplitter`, `from_tiktoken_encoder()` | `TokenTextSplitter` | Text Split skill, `unit: azureOpenAITokens` + `encoderModelName` (e.g. `cl100k_base`) |
+| Token | `TokenTextSplitter`, `from_tiktoken_encoder()` | `TokenTextSplitter` | Text Split skill, `unit: azureOpenAITokens` + `encoderModelName` <span class="tag preview">PREVIEW</span> |
 | Sentence | `NLTKTextSplitter`, `SpacyTextSplitter` | `SentenceSplitter` | Text Split skill, `textSplitMode: sentences` |
 | Recursive | `RecursiveCharacterTextSplitter` | `SentenceSplitter` (sentence-first packing) | — (Text Split `pages` mode uses sentence-aware boundaries) |
 | Semantic | `SemanticChunker` (`langchain_experimental`) | `SemanticSplitterNodeParser` | Custom Web API skill |
@@ -241,7 +241,7 @@ for i, p in enumerate(parents):
 # query time: search children → dedupe parent_ids → send parents to the LLM
 ```
 
-#### Azure AI Search — Text Split skill + index projections (integrated vectorization)
+#### Azure AI Search — Text Split skill + index projections (token unit is preview-API only; GA uses `characters`)
 ```json
 { "@odata.type": "#Microsoft.Skills.Text.SplitSkill",
   "context": "/document", "textSplitMode": "pages",

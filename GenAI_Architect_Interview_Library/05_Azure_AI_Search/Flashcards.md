@@ -1,7 +1,7 @@
 ---
 topic: 05 · Azure AI Search
 revision: 2026-12-05
-status: COMPLETE – QA pending
+status: COMPLETE
 ---
 
 # Azure AI Search — Flashcards

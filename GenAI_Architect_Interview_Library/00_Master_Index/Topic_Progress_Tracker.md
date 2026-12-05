@@ -15,7 +15,7 @@ status: PHASE 1
 | 02 | Chunking Strategies | 1 | ✅ 4+3 pp | ✅ 35 cards | ✅ 8 Q | ✅ | 2026-12-05 | → | 2026-12-05 |
 | 03 | Embeddings | 1 | ✅ 4+4 pp | ✅ 35 cards | ✅ 8 Q | ✅ | 2026-12-05 | → | 2026-12-05 |
 | 04 | Vector Search & Indexing | 2 | ⬜ | ⬜ | ⬜ | ⬜ | | → | |
-| 05 | Azure AI Search | 1 | ⬜ | ⬜ | ⬜ | ⬜ | | → | |
+| 05 | Azure AI Search | 1 | ✅ 5+5 pp | ✅ 45 cards | ✅ 10 Q | ✅ | 2026-12-05 | → | 2026-12-05 |
 | 06 | Document Ingestion & Parsing | 2 | ⬜ | ⬜ | ⬜ | ⬜ | | → | |
 | 07 | Hybrid Search & Reranking | 1 | ✅ 4+4 pp | ✅ 25 cards | ✅ 7 Q | ✅ | 2026-12-05 | → | 2026-12-05 |
 | 08 | LLM Fundamentals | 4 | ⬜ | ⬜ | ⬜ | ⬜ | | → | |

@@ -78,7 +78,7 @@ Categories: Fundamentals · Implementation · Architecture · Production · Adva
 
 **Answer:** Embedding and LLM limits and costs are in tokens; characters per token vary by language and content. Use the embedding model's tokenizer as the length function.
 **Key terms:** `tiktoken`, `cl100k_base`, length function
-**Example:** `from_tiktoken_encoder(encoding_name="cl100k_base", chunk_size=512, chunk_overlap=64)`; Azure Text Split `unit: azureOpenAITokens`.
+**Example:** `from_tiktoken_encoder(encoding_name="cl100k_base", chunk_size=512, chunk_overlap=64)`; Azure Text Split `unit: azureOpenAITokens` (preview API).
 **Trade-off:** Tokenizing adds ingest CPU; negligible versus embedding calls.
 **Follow-up:** Azure Text Split default unit? (characters)
 
@@ -124,7 +124,7 @@ Categories: Fundamentals · Implementation · Architecture · Production · Adva
 **Q:** Text Split skill — the key parameters?
 **Recall:** Mode · unit · length · overlap
 
-**Answer:** `textSplitMode` (`pages` or `sentences`); `unit` (`characters` default, or `azureOpenAITokens` with `azureOpenAITokenizerParameters.encoderModelName`, e.g. `cl100k_base`); `maximumPageLength` (default 5,000 chars); `pageOverlapLength`; `maximumPagesToTake`. Output: `textItems`.
+**Answer:** `textSplitMode` (`pages` or `sentences`); `unit` (`characters` default, or `azureOpenAITokens` (preview API) with `azureOpenAITokenizerParameters.encoderModelName`, e.g. `cl100k_base`); `maximumPageLength` (default 5,000 chars); `pageOverlapLength`; `maximumPagesToTake`. Output: `textItems`.
 **Key terms:** skill context `/document`, output `/document/pages/*`
 **Example:** pages mode, 512 tokens, 128 overlap → feeds the embedding skill per page.
 **Trade-off:** Size-based only; no heading awareness (use Document Layout skill for that).
