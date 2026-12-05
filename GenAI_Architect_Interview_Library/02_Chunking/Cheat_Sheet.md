@@ -1,7 +1,7 @@
 ---
 topic: 02 · Chunking Strategies
 revision: 2026-12-05
-status: SAMPLE – awaiting approval
+status: COMPLETE
 ---
 
 # Chunking Strategies for RAG
