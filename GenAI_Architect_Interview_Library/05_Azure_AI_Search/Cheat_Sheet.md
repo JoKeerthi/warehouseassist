@@ -6,7 +6,7 @@ status: COMPLETE – QA pending
 
 # Azure AI Search (Foundry IQ retrieval engine)
 
-<div class="meta">Recall targets: service sizing · indexes · indexers · skillsets · integrated vectorization · HNSW and compression · hybrid + RRF · semantic ranker · security trimming · knowledge bases (agentic retrieval) · ops. Verified 2026-12-05 against REST **2026-10-01** (latest GA) and `azure-search-documents` 12.1.0.
+<div class="meta">Recall targets: service sizing · indexes · indexers · skillsets · integrated vectorization · HNSW and compression · hybrid + RRF · semantic ranker · security trimming · knowledge bases (agentic retrieval) · ops. Verified 2026-12-05 against REST <b>2026-10-01</b> (latest GA) and `azure-search-documents` 12.1.0.
 Tags: <span class="tag core">CORE</span> you use this today · <span class="tag learn">STRENGTHEN</span> know it cold · <span class="tag emerging">EMERGING</span> newer, cite with care · <span class="tag preview">PREVIEW</span> not GA.</div>
 
 ## 1. Overview — what and why
@@ -57,7 +57,6 @@ Tags: <span class="tag core">CORE</span> you use this today · <span class="tag 
 
 | Term | Meaning |
 |---|---|
-| Search service / tier | The billed resource; tier (SKU) fixes partition size and limits |
 | Replica / partition / SU | Query copies (QPS, HA) / storage shards (size, ingest); **SU = R × P** |
 | Index | Schema + documents; one `key` field (Edm.String) required |
 | Data source | Connection to Blob, ADLS Gen2, SQL, Cosmos DB, Table, MySQL, OneLake, SharePoint |
@@ -74,7 +73,6 @@ Tags: <span class="tag core">CORE</span> you use this today · <span class="tag 
 | Knowledge source | Reusable connection to content (index, blob, OneLake, SharePoint, SQL, web, file) |
 | Knowledge base | Agentic-retrieval object: knowledge sources + LLM + reasoning effort + output mode |
 | Knowledge store | Persist enrichments to Storage tables/blobs (analytics, not search) |
-| Debug session | Portal tool to replay a skillset on one doc and edit skills live |
 
 ## 4. Taxonomy — retrieval modes and ingestion options
 
@@ -114,8 +112,8 @@ Index > memory quota?  → Scalar/binary quantization + rescoring, narrow types,
 | Vector field | `Collection(Edm.Single)` (+ Half, SByte, Byte), `dimensions`, `vectorSearchProfile` | Dimensions must equal embedding model output |
 | HNSW | `m` (links/node), `efConstruction` (default 400, 100–1000), `efSearch`, `metric` | REST example 4 / 400 / 500; metric `cosine`, `euclidean`, `dotProduct`, `hamming` |
 | Compression | `scalarQuantization` (int8), `binaryQuantization` | `rescoringOptions`: `enableRescoring`, `defaultOversampling` (≥1), `rescoreStorageMethod` |
-| `truncationDimension` | e.g. 1024 for `text-embedding-3-large` | MRL; only with quantization; not on existing fields |
-| `vectorFilterMode` | `preFilter` (default), `postFilter` | `strictPostFilter` <span class="tag preview">PREVIEW</span> |
+| Truncation (MRL) | `truncationDimension`, e.g. 1024 for `text-embedding-3-large` | Only with quantization; not on existing fields |
+| Vector filter mode | `preFilter` (default), `postFilter` | `strictPostFilter` <span class="tag preview">PREVIEW</span> |
 | Vector query | `kind` vector/text, `k`, `fields`, `exhaustive`, `oversampling`, `weight` (1.0) | `k` 30–50 when reranking; `top` separately |
 | RRF | `1/(rank + k)`, **k = 60** (fixed) | `maxTextRecallSize` default 1,000, max 10,000 <span class="tag preview">PREVIEW</span> |
 | BM25 | `k1` = 1.2, `b` = 0.75 | Set via `similarity`; update needs `allowIndexDowntime` |
@@ -141,8 +139,8 @@ Index > memory quota?  → Scalar/binary quantization + rescoring, narrow types,
 - **Recall vs. latency vs. memory:** higher `m` / `efConstruction` / `efSearch` → recall ↑, memory and latency ↑. Quantization cuts memory 4× (int8) or ~32× (binary); claw back recall with **oversampling + rescoring**.
 - **Pre- vs. post-filter:** `preFilter` guarantees `k` matching results but costs more on large filters; `postFilter` is faster but can return **fewer than k** when the filter is selective.
 - **Built-in vs. custom:** integrated vectorization keeps ingest and query embedding in sync; custom gives semantic chunking, custom models, richer metadata.
-- **Agentic vs. classic hybrid:** knowledge bases raise recall on complex questions at the price of LLM planning tokens and seconds of latency — use `minimal` effort for simple lookups.
-- **Filter trimming vs. native ACLs:** group-ID filters work everywhere but you sync ACLs; native permission filtering is automatic but source-limited.
+- **Agentic vs. classic hybrid:** knowledge bases lift recall on complex questions for LLM tokens + latency (`minimal` effort for lookups).
+- **Filter trimming vs. native ACLs:** group-ID filters work anywhere (you sync ACLs); native permission filtering is automatic but source-limited.
 
 !!! trap "Interview traps and misconceptions"
     - "Semantic ranker is vector search" — **no**: it is an L2 **cross-encoder reranker** over the L1 (BM25/RRF) top 50; it doesn't retrieve.
@@ -174,8 +172,7 @@ Index > memory quota?  → Scalar/binary quantization + rescoring, narrow types,
 3. **Minimise attributes**: only filter/sort/facet what you need; vectors `retrievable: false`, `stored: false` if not returned.
 4. Size by **vector quota first**, then storage, then QPS; load-test with real filters.
 5. **Entra ID everywhere**: managed identity to data sources and Azure OpenAI, RBAC roles for apps, private endpoint + shared private link.
-6. Enforce security **server-side** (permission filter or mandatory group filter added by the API layer, never by the client).
-7. Monitor indexer status, diagnostic logs to Log Analytics, latency/throttling metrics; alert on indexer failures.
+6. Enforce security **server-side**; monitor indexer status, diagnostic logs and throttling metrics with alerts.
 
 ## 10. Common interviewer questions
 
@@ -189,10 +186,8 @@ Index > memory quota?  → Scalar/binary quantization + rescoring, narrow types,
 6. Pre-filter vs. post-filter for vectors?
 7. How do you implement document-level security?
 8. Replicas vs. partitions — how do you size?
-9. What is agentic retrieval / a knowledge base?
+9. What is a knowledge base (agentic retrieval)?
 10. How do you handle updates and deletes?
-11. Integrated vectorization vs. push with your own embeddings?
-12. Indexer fails at 2 hours — what now?
 
 </div>
 
