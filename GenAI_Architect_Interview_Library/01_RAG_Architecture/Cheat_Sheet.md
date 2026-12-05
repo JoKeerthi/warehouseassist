@@ -17,8 +17,7 @@ Gao et al.'s survey [S2] gives the evolution: **Naive** (index → retrieve → 
 | Why RAG? | What goes wrong without it (or with naive RAG) |
 |---|---|
 | Knowledge is private / changes daily | Model answers from stale or no knowledge → hallucination |
-| Need citations and auditability | Fine-tuned "knowledge" can't be traced to a source |
-| Per-user permissions | One model can't hide documents per user; retrieval can (ACL filters) |
+| Citations, audit, per-user ACLs | Fine-tuned "knowledge" can't be cited or permission-trimmed |
 | Naive top-k misses or mis-ranks | Vocabulary mismatch, multi-hop questions, "whole-corpus" questions, follow-up questions without context |
 
 **The core tension:** every pattern beyond Naive trades **latency + cost + complexity** for **recall, precision and robustness**. Pick the *cheapest pattern that passes your eval*, and route only hard queries to expensive paths.
@@ -54,18 +53,15 @@ QUERY (online)                         pre-retrieval │ retrieval │ post-retr
 | Term | Meaning |
 |---|---|
 | Pre- / post-retrieval | Optimisation before search (query side) vs. after (rerank, filter, compress) |
-| Query transformation | Rewrite the user question into better search input (one or many queries) |
-| HyDE | Embed an LLM-written *hypothetical answer* instead of the question [S6] |
-| Multi-query / RAG-Fusion | N paraphrases → N searches → merge; Fusion merges with **RRF** [S8] |
-| Step-back prompting | Ask a more general question first to retrieve principles [S7] |
-| Query decomposition | Split a complex question into sub-questions (parallel or sequential) |
-| Query expansion | Add synonyms, acronyms, related terms (classic IR, or LLM-generated) |
+| RAG-Fusion | Multi-query + **RRF** merge of the result lists [S8]; HyDE [S6], step-back [S7] |
 | Routing | Pick index / tool / strategy per query (semantic or LLM router) |
 | Grounding / groundedness | Answer claims supported by the supplied context |
-| Context compression | Drop irrelevant sentences/chunks before generation |
 | Contextual retrieval | LLM-written chunk context prepended before embedding + BM25 [S9] |
 | Community report | GraphRAG LLM summary of a Leiden graph community [S10] |
 | Reflection tokens | Self-RAG special tokens: Retrieve, IsRel, IsSup, IsUse [S4] |
+| Retrieval evaluator | CRAG: fine-tuned T5-large scores docs → Correct / Ambiguous / Incorrect [S3] |
+| Complexity classifier | Adaptive-RAG: T5-large routes no / single-step / multi-step retrieval [S5] |
+| History condensation | Rewrite a follow-up + chat history into a standalone query |
 | Knowledge base (Azure) | Foundry IQ / Azure AI Search object that runs agentic retrieval over knowledge sources <span class="tag preview">PARTLY PREVIEW</span> |
 
 ## 4. Taxonomy — RAG patterns at a glance
@@ -87,7 +83,7 @@ QUERY (online)                         pre-retrieval │ retrieval │ post-retr
 | Query technique | How it works | Strength | Limitation | Use when |
 |---|---|---|---|---|
 | Rewrite | LLM cleans / clarifies query | Cheap, fixes typos and chat refs | Can drift from intent | Always for chat |
-| Multi-query / RAG-Fusion | N variants, merge (RRF) | Recall, robustness | N× search cost | Ambiguous, short queries |
+| Multi-query / Fusion | N variants, merge (RRF) | Recall, robustness | N× search cost | Ambiguous, short queries |
 | HyDE | Embed a fake answer | Bridges question ↔ document style | Hallucinated specifics bias search | Zero-shot, no labelled data |
 | Step-back | Add an abstract question | Retrieves principles + specifics | Extra call | Reasoning / "why" questions |
 | Decomposition | Sub-questions → retrieve each → synthesise | Multi-hop, comparisons | Latency; sequential chains | "Compare A vs. B", multi-hop |
@@ -97,7 +93,7 @@ QUERY (online)                         pre-retrieval │ retrieval │ post-retr
 ```
 Answer from model knowledge / chit-chat?         → no retrieval (adaptive router)
 Needs exact numbers from tables/DB?              → text-to-SQL / API tool (+ docs = hybrid RAG)
-"Main themes across the whole corpus?"           → GraphRAG global / DRIFT / LazyGraphRAG, or summary index
+"Main themes across the whole corpus?"           → GraphRAG global / DRIFT / LazyGraphRAG
 Multi-hop across entities?                       → decomposition / graph local / agentic loop
 Single fact in docs?                             → Advanced RAG: hybrid + rerank (+ rewrite)
   └ retrieval often weak or KB incomplete?       → add CRAG grading (+ web fallback if allowed)
@@ -133,11 +129,11 @@ Need style / format / domain language?           → fine-tune (still RAG for fa
 
 ## 7. Trade-offs an architect must articulate
 
-- **Retrieval vs. generation optimisation:** fix retrieval first (recall@k, context recall); a better LLM can't use evidence it never saw. Then tune prompt and grounding (faithfulness).
+- **Retrieval vs. generation optimisation:** fix retrieval first (recall@k, context recall) — no LLM uses evidence it never saw; then tune prompt + grounding (faithfulness).
 - **RAG vs. long context vs. fine-tuning:** RAG = fresh, permissioned, cited facts. Long context = simpler for small/static sets but cost per call, latency and lost-in-the-middle. Fine-tune = behaviour, format, domain language, not changing facts [S13]. Hybrid: **Self-Route** (try RAG, fall back to long context when "unanswerable") cut cost ~65% (Gemini-1.5-Pro) / ~39% (GPT-4o) at comparable quality in Li et al. [S14].
-- **Agentic vs. pipeline:** autonomy and recall vs. latency, cost, determinism. Default to pipeline + router; go agentic only for queries that need it.
+- **Agentic vs. pipeline:** autonomy and recall vs. latency, cost, determinism → pipeline + router by default.
 - **GraphRAG cost:** LLM extraction over every chunk at ingest; LazyGraphRAG defers it (Microsoft: indexing cost ≈ vector RAG) [S10].
-- **Web fallback (CRAG):** better coverage vs. data exfiltration, untrusted content and prompt injection.
+- **Web fallback (CRAG):** coverage vs. data leakage and prompt injection from untrusted pages.
 
 !!! trap "Interview traps and misconceptions"
     - "Long context makes RAG obsolete" — no: cost per query, latency, permissions, freshness, citations, and recall still drops in the middle.
@@ -156,18 +152,16 @@ Need style / format / domain language?           → fine-tune (still RAG for fa
 | Follow-up "and for Germany?" fails | No history condensation | Condense to standalone query |
 | Confident answer, no support | Weak grounding prompt, no check | "Answer only from sources", cite IDs, groundedness check, abstain |
 | Summary / theme questions poor | Top-k can't cover the whole corpus | GraphRAG global, map-reduce over summaries |
-| Agent latency 20 s+ | Unbounded loops, serial tool calls | Iteration cap, parallel sub-queries, adaptive routing, cache |
-| Numbers from tables wrong | Text RAG over tabular data | Text-to-SQL path, table-aware chunking |
+| Agent latency 20 s+ | Unbounded loops, serial calls | Iteration cap, parallel sub-queries, routing |
 | User sees others' documents | No security trimming | ACL / group filters in the index query |
 
 ## 9. Best practices
 
 1. **Start Advanced, not agentic:** hybrid + semantic/cross-encoder rerank + rewrite; add CRAG/routing only where eval shows failures.
-2. **Separate retrieval and generation evaluation** (context recall/precision vs. faithfulness/answer relevance — see 13); build a golden set by query type.
-3. **Route by query type**: no-retrieval, single-hop, multi-hop, structured (SQL), global (graph); log the route for analysis.
+2. **Evaluate retrieval and generation separately** (context recall/precision vs. faithfulness — see 13), golden set per query type.
+3. **Route by query type** (none, single-hop, multi-hop, SQL, graph) and log the route.
 4. **Ground and cite:** chunk IDs in context, require citations, validate cited IDs exist, allow "I don't know".
-5. **Bound agentic loops** (max iterations, timeouts, token budget) and trace every step (OpenTelemetry).
-6. **Treat external/web content as untrusted** (prompt-injection shields, allow-lists).
+5. **Bound agentic loops** (iterations, timeouts, tokens), trace every step, treat web content as untrusted.
 
 ## 10. Common interviewer questions
 
@@ -207,7 +201,7 @@ Need style / format / domain language?           → fine-tune (still RAG for fa
 Other names: **GraphRAG** (local / global / DRIFT search), **LazyGraphRAG**, **LightRAG** (HKU; modes `naive`, `local`, `global`, `hybrid`, `mix`), **RAGFlow**, **Haystack**, **DSPy**, **ColPali** (page-image retrieval).
 
 !!! verify "Verify before quoting (changing fast)"
-    Checked 2026-12-05 via search results (learn.microsoft.com not directly readable). Agentic retrieval: a **GA subset** in REST `2026-04-01` (reports: minimal effort / extractive only); query planning, answer synthesis, reasoning effort and some source types (SharePoint, web, Fabric, MCP) remain **preview** (`2025-11-01-preview`, `2026-08-01-preview`); portals are preview-only; an `auto` reasoning effort is in preview. Exact source-type GA status conflicts between secondary sources — check *What's new*. Semantic ranker `queryRewrites` (`generative\|count-N`, N 1–10) is preview. "Azure OpenAI On Your Data" is the older built-in RAG — confirm its status before mentioning. LangChain v1 moved `MultiQueryRetriever` / `EnsembleRetriever` to `langchain_classic`.
+    Checked 2026-12-05 via search results (learn.microsoft.com not directly readable). Agentic retrieval: a **GA subset** in REST `2026-04-01` (`intents` input, minimal effort, extractive only; no `retrievalReasoningEffort`). `messages`, query planning, answer synthesis and reasoning effort stay **preview** (`2025-11-01-preview` → `2026-05-01-preview`, compatible shapes); some source types (SharePoint, web, Fabric, MCP) are preview; portals are preview-only; `auto` effort is preview. Exact source-type GA status conflicts between secondary sources — check *What's new*. Semantic ranker `queryRewrites` (`generative\|count-N`, N 1–10) is preview. "Azure OpenAI On Your Data" is the older built-in RAG — confirm its status before mentioning. LangChain v1 moved `MultiQueryRetriever` / `EnsembleRetriever` to `langchain_classic`.
 
 ## Appendix B — Implementation snippets <span class="tag learn">STRENGTHEN</span>
 
