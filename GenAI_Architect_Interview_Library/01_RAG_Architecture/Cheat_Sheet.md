@@ -11,8 +11,7 @@ Tags: <span class="tag core">CORE</span> <span class="tag learn">STRENGTHEN</spa
 
 ## 1. Overview — what and why
 
-**RAG** = retrieve relevant evidence at query time and condition the LLM on it (Lewis et al., 2020 [S1]). It gives the model **fresh, private, citable knowledge without retraining**.
-Gao et al.'s survey [S2] gives the evolution: **Naive** (index → retrieve → generate) → **Advanced** (pre- and post-retrieval optimisation) → **Modular** (swappable modules + flows: routing, loops, branching). **Agentic RAG** puts an LLM in control of that flow.
+**RAG** = retrieve evidence at query time and condition the LLM on it [S1]: **fresh, private, citable knowledge without retraining**. Evolution [S2]: **Naive** (index → retrieve → generate) → **Advanced** (pre-/post-retrieval optimisation) → **Modular** (swappable modules + flows: route, loop, branch). **Agentic RAG** lets an LLM drive the flow.
 
 | Why RAG? | What goes wrong without it (or with naive RAG) |
 |---|---|
@@ -41,9 +40,7 @@ QUERY (online)                         pre-retrieval │ retrieval │ post-retr
                                                   (rewrite·multi·HyDE·decomp)
                                                   ─► hybrid search + filters ─► RRF ─► rerank
                                                   ─► GRADE: relevant? ──no──► rewrite / web ─┐
-                                                          │yes                               │
-                                                          ▼                                  │
-                         compress + order context ◄───────┴──────────────────────────────────┘
+                         compress + order context ◄─yes─┴────────────────────────────────────┘
                           ─► LLM (grounded prompt, cite [doc#]) ─► groundedness / citation check
                           ─► answer + citations    (loop back max N times if not supported)
 ```
@@ -123,9 +120,8 @@ Need style / format / domain language?           → fine-tune (still RAG for fa
 |---|---|---|
 | Linear (Naive / Advanced) | Predictable latency, easy to debug and eval | One path for every query; no self-correction |
 | Self-correcting (CRAG, Self-RAG, groundedness loop) | Catches bad retrieval and unsupported claims | +1–3 LLM calls; threshold tuning |
-| Routed (Adaptive, Modular, Hybrid) | Cost and latency follow difficulty | Router is a new failure point to evaluate |
+| Routed (Adaptive, Modular, Hybrid, Graph) | Cost and latency follow difficulty | Router = new failure point; graph indexing cost |
 | Agentic | Multi-source, multi-hop, tool use | Highest latency/cost, hard to test, needs guardrails |
-| Graph | Global and relational questions | Expensive indexing, schema/graph maintenance |
 
 ## 7. Trade-offs an architect must articulate
 
@@ -151,7 +147,6 @@ Need style / format / domain language?           → fine-tune (still RAG for fa
 | Retrieved but answer wrong | Chunk split, noise, lost-in-the-middle | Rerank, compress, parent-child, reorder context |
 | Follow-up "and for Germany?" fails | No history condensation | Condense to standalone query |
 | Confident answer, no support | Weak grounding prompt, no check | "Answer only from sources", cite IDs, groundedness check, abstain |
-| Summary / theme questions poor | Top-k can't cover the whole corpus | GraphRAG global, map-reduce over summaries |
 | Agent latency 20 s+ | Unbounded loops, serial calls | Iteration cap, parallel sub-queries, routing |
 | User sees others' documents | No security trimming | ACL / group filters in the index query |
 
@@ -167,16 +162,14 @@ Need style / format / domain language?           → fine-tune (still RAG for fa
 
 <div class="cols2" markdown="1">
 
-1. Naive vs. Advanced vs. Modular RAG?
-2. When would you choose agentic RAG?
-3. Explain CRAG and Self-RAG.
-4. How does GraphRAG answer global questions?
-5. HyDE vs. multi-query vs. step-back?
-6. RAG vs. long context vs. fine-tuning?
-7. How do you handle follow-up questions?
-8. Combine SQL data with documents?
-9. Retrieval or generation — which to fix first?
-10. What is agentic retrieval in Azure AI Search?
+1. Naive vs. Advanced vs. Modular vs. agentic RAG?
+2. Explain CRAG and Self-RAG.
+3. How does GraphRAG answer global questions?
+4. HyDE vs. multi-query vs. step-back?
+5. RAG vs. long context vs. fine-tuning?
+6. How do you handle follow-up questions?
+7. Combine SQL data with documents?
+8. Agentic retrieval in Azure AI Search?
 
 </div>
 
@@ -201,7 +194,7 @@ Need style / format / domain language?           → fine-tune (still RAG for fa
 Other names: **GraphRAG** (local / global / DRIFT search), **LazyGraphRAG**, **LightRAG** (HKU; modes `naive`, `local`, `global`, `hybrid`, `mix`), **RAGFlow**, **Haystack**, **DSPy**, **ColPali** (page-image retrieval).
 
 !!! verify "Verify before quoting (changing fast)"
-    Checked 2026-12-05 via search results (learn.microsoft.com not directly readable). Agentic retrieval: a **GA subset** in REST `2026-04-01` (`intents` input, minimal effort, extractive only; no `retrievalReasoningEffort`). `messages`, query planning, answer synthesis and reasoning effort stay **preview** (`2025-11-01-preview` → `2026-05-01-preview`, compatible shapes); some source types (SharePoint, web, Fabric, MCP) are preview; portals are preview-only; `auto` effort is preview. Exact source-type GA status conflicts between secondary sources — check *What's new*. Semantic ranker `queryRewrites` (`generative\|count-N`, N 1–10) is preview. "Azure OpenAI On Your Data" is the older built-in RAG — confirm its status before mentioning. LangChain v1 moved `MultiQueryRetriever` / `EnsembleRetriever` to `langchain_classic`.
+    Checked 2026-12-05 via search results (learn.microsoft.com not directly readable). Agentic retrieval: a **GA subset** in REST `2026-04-01` (`intents` input, minimal effort, extractive only; no `retrievalReasoningEffort`). `messages`, query planning, answer synthesis and reasoning effort stay **preview** (`2025-11-01-preview` → `2026-05-01-preview`, compatible shapes); some source types (SharePoint, web, Fabric, MCP) are preview; portals are preview-only; `auto` effort is preview. Exact source-type GA status conflicts between secondary sources — check *What's new*. Semantic ranker `queryRewrites` (`generative|count-N`, N 1–10) is preview. "Azure OpenAI On Your Data" is the older built-in RAG — confirm its status before mentioning. LangChain v1 moved `MultiQueryRetriever` / `EnsembleRetriever` to `langchain_classic`.
 
 ## Appendix B — Implementation snippets <span class="tag learn">STRENGTHEN</span>
 
@@ -212,9 +205,9 @@ from langchain_core.prompts import ChatPromptTemplate
 from langchain_openai import AzureChatOpenAI, AzureOpenAIEmbeddings
 
 emb = AzureOpenAIEmbeddings(azure_deployment="text-embedding-3-large")
-store = AzureSearch(azure_search_endpoint=EP, azure_search_key=None, index_name="kb-chunks",
+store = AzureSearch(azure_search_endpoint=EP, azure_search_key=KEY, index_name="kb-chunks",
                     embedding_function=emb.embed_query)
-retriever = store.as_retriever(search_type="hybrid", k=5)  # BM25 + vector, RRF-fused (or semantic_hybrid)
+retriever = store.as_retriever(search_type="hybrid", k=5)  # or "semantic_hybrid"
 llm = AzureChatOpenAI(azure_deployment="gpt-4.1", temperature=0)
 
 prompt = ChatPromptTemplate.from_template(
@@ -223,7 +216,7 @@ prompt = ChatPromptTemplate.from_template(
 
 def answer(q: str) -> str:
     docs = retriever.invoke(q)
-    ctx = "\n".join(f"[{i+1}] ({d.metadata.get('source')}) {d.page_content}" for i, d in enumerate(docs))
+    ctx = "\n".join(f"[{i+1}] {d.page_content}" for i, d in enumerate(docs))
     return (prompt | llm).invoke({"ctx": ctx, "q": q}).content
 ```
 
@@ -244,7 +237,8 @@ def rrf(result_lists, k=60):                      # Cormack et al., 2009
             scores[d.id] = scores.get(d.id, 0) + 1 / (k + rank + 1)
     return sorted(scores, key=scores.get, reverse=True)
 
-variants = llm.invoke(f"Write 4 different search queries for: {q}. One per line.").content.split("\n")
+out = llm.invoke(f"Write 4 different search queries for: {q}. One per line.")
+variants = out.content.split("\n")
 fused_ids = rrf([retriever.invoke(v) for v in [q, *variants] if v.strip()])
 
 hypo = llm.invoke(f"Write a short passage that answers: {q}").content   # HyDE
@@ -258,7 +252,8 @@ from llama_index.core.indices.query.query_transform import HyDEQueryTransform
 from llama_index.core.query_engine import TransformQueryEngine
 
 fusion = QueryFusionRetriever([vector_retriever, bm25_retriever], similarity_top_k=5,
-                              num_queries=4, mode="reciprocal_rerank")   # num_queries=1 disables generation
+                              num_queries=4,            # 1 = no query generation
+                              mode="reciprocal_rerank")
 hyde_engine = TransformQueryEngine(index.as_query_engine(),
                                    query_transform=HyDEQueryTransform(include_original=True))
 ```
@@ -271,7 +266,8 @@ from langgraph.graph import StateGraph, START, END
 class S(TypedDict):
     question: str; docs: list; answer: str; tries: int
 
-def route(s):    return "direct" if classify(s["question"]) == "simple" else "retrieve"  # adaptive
+def route(s):    # adaptive: complexity classifier
+    return "direct" if classify(s["question"]) == "simple" else "retrieve"
 def retrieve(s): return {"docs": retriever.invoke(s["question"])}
 def grade(s):    return {"docs": [d for d in s["docs"] if grader(s["question"], d) == "yes"]}
 def decide(s):   return "generate" if s["docs"] or s.get("tries", 0) >= 2 else "rewrite"
@@ -286,7 +282,7 @@ for name, fn in [("retrieve", retrieve), ("grade", grade), ("rewrite", rewrite),
 g.add_conditional_edges(START, route, {"direct": "direct", "retrieve": "retrieve"})
 g.add_edge("retrieve", "grade")
 g.add_conditional_edges("grade", decide, {"generate": "generate", "rewrite": "rewrite"})
-g.add_edge("rewrite", "retrieve")            # CRAG variant: rewrite → web_search → generate
+g.add_edge("rewrite", "retrieve")   # CRAG paper: rewrite → web_search → generate
 g.add_edge("generate", END); g.add_edge("direct", END)
 app = g.compile()
 ```

@@ -86,7 +86,7 @@ QUERY (online)
 
 #### Decision tree
 ```
-IDs / codes / jargon / names in queries?  → hybrid BM25 + vector (almost always in enterprise)
+IDs / codes / names / jargon? → hybrid BM25 + vector (almost always in enterprise)
 Can you label ~100+ queries?  ├─ NO  → RRF (k=60), equal weights
                              └─ YES → tune weighted RRF / convex α on NDCG@10
 Top-5 precision still poor?  → add cross-encoder rerank on top 50 (semantic ranker if on Azure)

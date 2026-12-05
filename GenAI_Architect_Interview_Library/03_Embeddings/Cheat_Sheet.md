@@ -37,7 +37,7 @@ INFERENCE  (identical for documents offline and queries online)
  "passage: …" ─► tokenizer ─► transformer encoder ─► token vectors [n × d]
  prefix or       WordPiece/    bidirectional, or      │
  input_type      BPE, ≤ max    decoder LLM (causal)   ├► pool CLS|mean|last ─► dense [d]
-                                                      ├► MLM head ─► sparse {term: w} SPLADE
+                                                      ├► MLM head ─► sparse {term:w} SPLADE
                                                       └► keep tokens ─► [n × 128] ColBERT
  dense ─► truncate k dims (MRL) ─► L2-normalise ─► int8 / binary ─► vector index (HNSW)
 
@@ -59,8 +59,8 @@ QUERY  q ─► embed (query prefix) ─► ANN top-k ─► fuse with BM25 (RRF
 | Sparse vector | Vocabulary-sized vector, mostly zeros; weight per term (BM25, TF-IDF, SPLADE) |
 | Learned sparse | Transformer predicts term weights **and expansion terms** (SPLADE, BGE-M3 sparse) |
 | Late interaction | Keep one vector per token; score = Σ over query tokens of **MaxSim** over doc tokens (ColBERT) |
-| Anisotropy | Raw embeddings occupy a narrow cone → cosines all high (0.7–0.9); compare **ranks, not absolute scores** |
-| MTEB / MMTEB | Massive Text Embedding Benchmark (56 English datasets, 2022) / multilingual extension, 500+ tasks |
+| Anisotropy | Embeddings occupy a narrow cone → cosines cluster high (ada-002 seldom < 0.7); compare **ranks, not absolute scores** |
+| MTEB / MMTEB | Massive Text Embedding Benchmark (8 task types, 58 datasets, 2022) / massively multilingual extension (500+ tasks, 2025) |
 
 ## 4. Taxonomy — embedding types at a glance
 
@@ -73,16 +73,16 @@ QUERY  q ─► embed (query prefix) ─► ANN top-k ─► fuse with BM25 (RRF
 | Visual multi-vector (ColPali / ColQwen) | VLM embeds page **images** as patch vectors | Skips OCR; tables, charts, layout | Heavy storage; newer tooling <span class="tag emerging">EMERGING</span> | Visually rich PDFs, slides, scans |
 | Multilingual dense | Trained on parallel / multilingual pairs | Query in DE finds doc in EN | Low-resource languages weaker | Global corpora (BGE-M3, multilingual-e5, Cohere multilingual) |
 | Multimodal (CLIP-style) | Text + image towers (or one VLM) aligned contrastively | Text→image, image→image search | Text-only quality may lag text models | Product catalogs, figures, mixed docs |
-| Domain fine-tuned | Contrastive fine-tune on domain pairs (sentence-transformers) | +5–15 pt recall common on niche jargon *(varies)* | Needs pairs, eval, hosting, MLOps | Legal, medical, code, internal acronyms |
+| Domain fine-tuned | Contrastive fine-tune on domain pairs (sentence-transformers) | Largest gains on niche jargon *(measure on your set)* | Needs pairs, eval, hosting, MLOps | Legal, medical, code, internal acronyms |
 
 #### Decision tree
 ```
 Data must stay on-prem / no API?  → open weights self-hosted (BGE-M3, Qwen3-Embedding, E5)
-                                   → else managed API (Azure OpenAI in Foundry, Bedrock, Vertex)
-Corpus multilingual?              → multilingual model (BGE-M3, Cohere multilingual/v4, Qwen3, Gemini)
+                                   → else managed API (Foundry, Bedrock, Vertex)
+Corpus multilingual?              → multilingual model (BGE-M3, Cohere v4/v5, Qwen3, Gemini)
 Many IDs, part numbers, codes?    → dense + BM25 hybrid (or BGE-M3 dense + sparse)
-Visually rich PDFs / scans?       → OCR + layout → text embeddings; or ColPali / multimodal embedder
-Images in the corpus?             → multimodal model (Cohere v4, Azure Vision, Titan/Nova MM, Gemini Emb 2)
+Visually rich PDFs / scans?       → layout parse → text embeddings; or ColPali / multimodal
+Images in the corpus?             → multimodal (Cohere v4, Azure Vision, Nova MM, Gemini Emb 2)
 Storage / RAM is the constraint?  → MRL truncation + int8 / binary quantization + rescoring
 Jargon / recall gap on golden set? → fine-tune (sentence-transformers, hard negatives)
 ```
@@ -98,7 +98,7 @@ Jargon / recall gap on golden set? → fine-tune (sentence-transformers, hard ne
 | Similarity metric | **Cosine** (or dot on normalised vectors) | Must match how the model was trained; set in index (`metric: cosine`) |
 | Normalisation | L2-normalise before storing | OpenAI vectors arrive unit-length; re-normalise after manual truncation |
 | Precision | float32 → int8 (4×) → binary (32×) | Oversample (2–4×) + rescore with full precision |
-| Batch size | Up to provider limit (OpenAI: 2,048 inputs/request) | Respect TPM; retry 429 with backoff |
+| Batch size | Up to provider limit (OpenAI: ≤ 2,048 inputs/request) | Respect TPM; retry 429 with backoff |
 
 ## 6. Advantages vs. disadvantages (quick view)
 
@@ -112,7 +112,7 @@ Jargon / recall gap on golden set? → fine-tune (sentence-transformers, hard ne
 ## 7. Trade-offs an architect must articulate
 
 - **Quality vs. cost per vector:** `3-large@3072` vs. `3-large@1024` vs. `3-small@1536` — measure the recall delta, then price RAM + embedding tokens.
-- **Dimensions vs. recall:** MRL truncation degrades gracefully; binary quantization needs rescoring. Combine both for 10–30× smaller indexes.
+- **Dimensions vs. recall:** MRL truncation degrades gracefully; binary quantization needs rescoring. Combined (3072→1024, binary) ≈ 96× fewer bytes per vector.
 - **API vs. self-host:** API = speed to value; self-host = control, residency, no forced migrations, but MLOps burden.
 - **General vs. domain model:** fine-tuning wins on jargon but owns you a training pipeline and a re-embed per new version.
 - **Dense-only vs. hybrid:** hybrid costs a second index, but rescues exact-match queries; it is the safe default.
@@ -206,13 +206,15 @@ Specs from vendor docs / model cards via web search [S1–S12]. **"verify"** = c
 from openai import AzureOpenAI          # or: from openai import OpenAI; client = OpenAI()
 from azure.identity import DefaultAzureCredential, get_bearer_token_provider
 
-token = get_bearer_token_provider(DefaultAzureCredential(), "https://cognitiveservices.azure.com/.default")
-client = AzureOpenAI(azure_endpoint=ENDPOINT, azure_ad_token_provider=token, api_version="2024-10-21")
+scope = "https://cognitiveservices.azure.com/.default"
+token = get_bearer_token_provider(DefaultAzureCredential(), scope)
+client = AzureOpenAI(azure_endpoint=ENDPOINT, azure_ad_token_provider=token,
+                     api_version="2024-10-21")
 
 resp = client.embeddings.create(
     model="text-embedding-3-large",    # Azure: your *deployment* name
     input=["chunk one", "chunk two"],  # batch; each input ≤ 8,191 tokens
-    dimensions=1024,                   # MRL truncation done server-side (text-embedding-3 only)
+    dimensions=1024,                   # MRL truncation server-side (text-embedding-3 only)
 )
 vectors = [d.embedding for d in resp.data]   # usage: resp.usage.total_tokens
 ```
@@ -221,9 +223,11 @@ vectors = [d.embedding for d in resp.data]   # usage: resp.usage.total_tokens
 ```python
 from sentence_transformers import SentenceTransformer
 model = SentenceTransformer("intfloat/multilingual-e5-large")
-q = model.encode(["query: how many vacation days do new hires get?"], normalize_embeddings=True)
+q = model.encode(["query: how many vacation days do new hires get?"],
+                 normalize_embeddings=True)
 d = model.encode(["passage: New employees receive 25 days of annual leave ...",
-                  "passage: Laptops are refreshed every three years ..."], normalize_embeddings=True)
+                  "passage: Laptops are refreshed every three years ..."],
+                 normalize_embeddings=True)
 scores = q @ d.T          # unit vectors → dot product == cosine similarity
 # symmetric tasks (STS, clustering): use "query: " on both sides
 ```
@@ -233,9 +237,9 @@ scores = q @ d.T          # unit vectors → dot product == cosine similarity
 import numpy as np
 a, b = np.array([0.3, 0.4, 0.5]), np.array([0.1, 0.9, 0.2])
 
-dot    = a @ b                                          # Σ a_i·b_i  (rewards magnitude too)
+dot    = a @ b                                          # Σ a_i·b_i (magnitude counts)
 cosine = dot / (np.linalg.norm(a) * np.linalg.norm(b))  # a·b / (‖a‖‖b‖), range [-1, 1]
-l2     = np.linalg.norm(a - b)                          # sqrt(Σ (a_i − b_i)²), lower = closer
+l2     = np.linalg.norm(a - b)                          # sqrt(Σ(a_i−b_i)²), lower=closer
 
 def normalize(x): return x / np.linalg.norm(x, axis=-1, keepdims=True)
 an, bn = normalize(a), normalize(b)
@@ -251,7 +255,8 @@ from sentence_transformers import SentenceTransformer, losses
 from sentence_transformers.trainer import SentenceTransformerTrainer
 from datasets import Dataset
 model = SentenceTransformer("BAAI/bge-base-en-v1.5")
-train = Dataset.from_dict({"anchor": queries, "positive": passages, "negative": hard_negatives})
+train = Dataset.from_dict({"anchor": queries, "positive": passages,
+                           "negative": hard_negatives})
 loss = losses.MatryoshkaLoss(model, losses.MultipleNegativesRankingLoss(model),
                              matryoshka_dims=[768, 512, 256, 128])
 SentenceTransformerTrainer(model=model, train_dataset=train, loss=loss).train()
