@@ -105,20 +105,20 @@ Index > memory quota?  → Scalar/binary quantization + rescoring, narrow types,
 
 | Parameter | Value / range | Notes |
 |---|---|---|
-| Tiers | Free, Basic, S1, S2, S3, S3 HD, L1, L2 | Partition storage (new services): Basic 15 GB, S1 160 GB, S2 512 GB, S3 1 TB, L1 2 TB, L2 4 TB |
+| Tiers | Free, Basic, S1, S2, S3, S3 HD, L1, L2 | Partition storage (new services): Basic 15 GB, S1 160 GB, S2 512 GB, S3 1 TB, L1 2 TB, L2 4 TB [S3] |
 | Replicas / partitions | Up to 12 each (Basic: 3 replicas); max **36 SU** | ≥2 replicas for read SLA, ≥3 for read-write |
 | Field attributes | `searchable`, `filterable`, `sortable`, `facetable`, `retrievable`, `key`, `stored` | Each attribute costs storage; vectors default `retrievable: false` |
 | `analyzer` | `standard.lucene` default; `en.microsoft`, `en.lucene`, custom | Set per field; changing it = rebuild |
 | Vector field | `Collection(Edm.Single)` (+ Half, SByte, Byte), `dimensions`, `vectorSearchProfile` | Dimensions must equal embedding model output |
-| HNSW | `m` (links/node), `efConstruction` (default 400, 100–1000), `efSearch`, `metric` | REST example 4 / 400 / 500; metric `cosine`, `euclidean`, `dotProduct`, `hamming` |
+| HNSW | `m` (links/node), `efConstruction` (default 400, 100–1000), `efSearch`, `metric` | REST example 4 / 400 / 500; metric `cosine`, `euclidean`, `dotProduct`, `hamming` [S4] |
 | Compression | `scalarQuantization` (int8), `binaryQuantization` | `rescoringOptions`: `enableRescoring`, `defaultOversampling` (≥1), `rescoreStorageMethod` |
 | Truncation (MRL) | `truncationDimension`, e.g. 1024 for `text-embedding-3-large` | Only with quantization; not on existing fields |
 | Vector filter mode | `preFilter` (default), `postFilter` | `strictPostFilter` <span class="tag preview">PREVIEW</span> |
 | Vector query | `kind` vector/text, `k`, `fields`, `exhaustive`, `oversampling`, `weight` (1.0) | `k` 30–50 when reranking; `top` separately |
-| RRF | `1/(rank + k)`, **k = 60** (fixed) | `maxTextRecallSize` default 1,000, max 10,000 <span class="tag preview">PREVIEW</span> |
-| BM25 | `k1` = 1.2, `b` = 0.75 | Set via `similarity`; update needs `allowIndexDowntime` |
-| Semantic ranker | `queryType: semantic`, `semanticConfiguration` | `@search.rerankerScore` **0–4**; captions/answers `extractive` |
-| Indexer schedule | `interval` 5 min – 24 h (`PT5M`–`PT24H`) | Run limit: **2 h with skillsets**, 24 h without |
+| RRF | `1/(rank + k)`, **k = 60** (fixed) | `maxTextRecallSize` default 1,000, max 10,000 <span class="tag preview">PREVIEW</span> [S5] |
+| BM25 | `k1` = 1.2, `b` = 0.75 | Set via `similarity`; update needs `allowIndexDowntime` [S7] |
+| Semantic ranker | `queryType: semantic`, `semanticConfiguration` | `@search.rerankerScore` **0–4**; captions/answers `extractive` [S6] |
+| Indexer schedule | `interval` 5 min – 24 h (`PT5M`–`PT24H`) | Run limit: **2 h with skillsets**, 24 h without [S13] |
 | Batch indexing | `batchSize`; push ≤ 1,000 docs / 16 MB per request | HTTP **207** = partial success → retry failed keys |
 | Knowledge base | `retrievalReasoningEffort` minimal / low / medium; `outputMode` | `extractiveData` vs `answerSynthesis`; `auto` effort <span class="tag preview">PREVIEW</span> |
 
@@ -350,7 +350,7 @@ resp = kb.retrieve(KnowledgeBaseRetrievalRequest(
 | Service | S2, 3 replicas × 2 partitions (6 SU), private endpoint, `disableLocalAuth` | Read-write SLA; vector quota headroom; no keys |
 | Ingest | Blob + ADLS Gen2 indexers, managed identity, every 2 h; soft-delete detection | No sync code; deletes propagate |
 | Enrich | Document Layout (Markdown, h3) → Text Split 2,000 chars/200 overlap → `text-embedding-3-large` | Section-aware chunks; tables preserved |
-| Index | Index projections to `kb-chunks-v3` behind alias `kb`; BQ + rescoring, MRL 1024 | ~10× smaller vectors; blue-green rebuilds |
+| Index | Index projections to `kb-chunks-v3` behind alias `kb`; BQ + rescoring, MRL 1024 | Much smaller in-memory vector index; blue-green rebuilds |
 | Security | ADLS Gen2 ACLs → native permission filter; SharePoint via indexed SharePoint source | Trimming on user token, not app logic |
 | Retrieve | Knowledge base (`low` effort, `extractiveData`) via MCP to Foundry Agent Service; hybrid + semantic inside | Multi-part HR questions; agent writes answer |
 | Operate | Indexer alerts, Log Analytics, golden set of 400 Qs (recall@10, groundedness) on every index version | Regression gate before alias swap |
