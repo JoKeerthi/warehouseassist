@@ -1,7 +1,7 @@
 ---
 topic: 03 · Embeddings
 revision: 2026-12-05
-status: COMPLETE – QA pending
+status: COMPLETE
 ---
 
 # Embeddings for Retrieval and RAG

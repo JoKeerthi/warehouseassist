@@ -11,9 +11,9 @@ status: PHASE 1
 
 | # | Topic | Wave | Cheat sheet | Flashcards | Playbook | QA | Verified on | Self-rating (before → now) | Last revised |
 |---|---|---|---|---|---|---|---|---|---|
-| 01 | RAG Architecture | 1 | ⬜ | ⬜ | ⬜ | ⬜ | | → | |
+| 01 | RAG Architecture | 1 | ✅ 4+4 pp | ✅ 40 cards | ✅ 8 Q | ✅ | 2026-12-05 | → | 2026-12-05 |
 | 02 | Chunking Strategies | 1 | ✅ 4+3 pp | ✅ 35 cards | ✅ 8 Q | ✅ | 2026-12-05 | → | 2026-12-05 |
-| 03 | Embeddings | 1 | ⬜ | ⬜ | ⬜ | ⬜ | | → | |
+| 03 | Embeddings | 1 | ✅ 4+4 pp | ✅ 35 cards | ✅ 8 Q | ✅ | 2026-12-05 | → | 2026-12-05 |
 | 04 | Vector Search & Indexing | 2 | ⬜ | ⬜ | ⬜ | ⬜ | | → | |
 | 05 | Azure AI Search | 1 | ⬜ | ⬜ | ⬜ | ⬜ | | → | |
 | 06 | Document Ingestion & Parsing | 2 | ⬜ | ⬜ | ⬜ | ⬜ | | → | |

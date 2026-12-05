@@ -1,7 +1,7 @@
 ---
 topic: 01 · RAG Architecture
 revision: 2026-12-05
-status: COMPLETE – QA pending
+status: COMPLETE
 ---
 
 # RAG Architecture Patterns
