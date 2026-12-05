@@ -176,9 +176,9 @@ def overflow_check(src: Path, cards: list[dict], topic: str) -> None:
 
 def build_topic(folder: Path, check: bool) -> None:
     print(f"[{folder.name}]")
-    if folder.name.startswith("00_"):
+    if folder.name.startswith(("00_", "99_")):
         for src in sorted(folder.glob("*.md")):
-            print("   ", build_document(src, "Master Index").name)
+            print("   ", build_document(src, "Master Index" if folder.name.startswith("00_") else "Study Planner").name)
         return
     for name, kind in [("Cheat_Sheet.md", "Cheat Sheet"), ("Interview_Answers.md", "Interview Playbook")]:
         if (folder / name).exists():
