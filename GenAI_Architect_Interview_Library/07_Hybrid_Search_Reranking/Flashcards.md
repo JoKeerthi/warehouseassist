@@ -1,7 +1,7 @@
 ---
 topic: 07 · Hybrid Search & Reranking
 revision: 2026-12-05
-status: COMPLETE – QA pending
+status: COMPLETE
 ---
 
 # Hybrid Search & Reranking — Flashcards

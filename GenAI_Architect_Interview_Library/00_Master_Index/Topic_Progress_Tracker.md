@@ -17,7 +17,7 @@ status: PHASE 1
 | 04 | Vector Search & Indexing | 2 | ⬜ | ⬜ | ⬜ | ⬜ | | → | |
 | 05 | Azure AI Search | 1 | ⬜ | ⬜ | ⬜ | ⬜ | | → | |
 | 06 | Document Ingestion & Parsing | 2 | ⬜ | ⬜ | ⬜ | ⬜ | | → | |
-| 07 | Hybrid Search & Reranking | 1 | ⬜ | ⬜ | ⬜ | ⬜ | | → | |
+| 07 | Hybrid Search & Reranking | 1 | ✅ 4+4 pp | ✅ 25 cards | ✅ 7 Q | ✅ | 2026-12-05 | → | 2026-12-05 |
 | 08 | LLM Fundamentals | 4 | ⬜ | ⬜ | ⬜ | ⬜ | | → | |
 | 09 | Prompt & Context Engineering | 3 | ⬜ | ⬜ | ⬜ | ⬜ | | → | |
 | 10 | Model Customization | 4 | ⬜ | ⬜ | ⬜ | ⬜ | | → | |
