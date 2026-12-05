@@ -1,0 +1,36 @@
+/* Duplex flashcards: A4 sheet = 2 x 3 grid of 105 x 99 mm cards, no page margin so the grid lines are the cut lines.
+   Print at 100% / "actual size", duplex, flip on LONG edge. Odd pages = fronts, even pages = backs (mirrored). */
+@page { size: A4; margin: 0; }
+
+body.cards { margin: 0; font: 8.6pt/1.34 Inter, "DejaVu Sans", sans-serif; color: #1a1a1a; }
+
+.sheet { width: 210mm; height: 297mm; display: flex; flex-wrap: wrap; align-content: flex-start; break-after: page; }
+.sheet:last-child { break-after: auto; }
+
+.card {
+  width: 105mm; height: 99mm; box-sizing: border-box; padding: 5mm 6mm 6.5mm;
+  border: .3mm dashed #b5bcc6; overflow: hidden; position: relative;
+}
+.card.blank { border-color: #e5e7eb; }
+
+.chead { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid #d5dae1; padding-bottom: 1mm; margin-bottom: 2.4mm; font-size: 7.6pt; }
+.chead b { color: #1f4e79; font-size: 9pt; }
+.chead i { font-style: normal; color: #555; text-transform: uppercase; letter-spacing: .04em; }
+.cfoot { position: absolute; bottom: 2.2mm; left: 6mm; right: 6mm; font-size: 6.4pt; color: #9aa1ab; text-align: right; }
+
+/* Front */
+.front .q { font: 600 13.5pt/1.32 Inter, sans-serif; color: #12324f; margin-top: 8mm; }
+.front .recall { margin-top: 8mm; padding: 2mm 2.5mm; background: #f4f6f9; border-left: 3px solid #8aa1b8; font-size: 8.4pt; color: #333; }
+.front .recall span, .back .f span { display: block; font: 700 6.6pt Inter, sans-serif; text-transform: uppercase; letter-spacing: .05em; color: #6b7480; margin-bottom: .4mm; }
+
+/* Back */
+.back .f { margin-bottom: 1.6mm; }
+.back .f-answer { font-size: 8.8pt; }
+.back .f-trade-off { border-left: 2.5px solid #b07a12; padding-left: 2mm; }
+.back .f-follow-up { border-left: 2.5px solid #1f4e79; padding-left: 2mm; color: #12324f; }
+.back p { margin: 0 0 .8mm; }
+.back ul { margin: 0; padding-left: 4mm; }
+.back code, .front code { font: 7.6pt "DejaVu Sans Mono", monospace; background: #f2f3f5; padding: 0 .5mm; overflow-wrap: anywhere; }
+
+/* measurement mode used by --check */
+.measure-mode .measure { break-inside: avoid; }
